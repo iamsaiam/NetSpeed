@@ -1,0 +1,41 @@
+<resources>
+    <string name="app_name">NetSpeed</string>
+    <string name="tile_label">Speed Meter</string>
+    <string name="widget_description">Live network speed &amp; usage widget</string>
+    <string name="channel_speed">Speed meter</string>
+    <string name="channel_speed_desc">Live network speed and today\'s data usage</string>
+    <string name="channel_alerts">Data limit alerts</string>
+    <string name="channel_alerts_desc">Alerts when your monthly mobile data limit is reached</string>
+
+    <!-- Network connection statuses -->
+    <string name="link_offline">Offline</string>
+    <string name="link_wifi">Wi-Fi</string>
+    <string name="link_mobile">Mobile Data</string>
+    <string name="link_ethernet">Ethernet</string>
+    <string name="link_other">Connected</string>
+
+    <!-- Widget strings -->
+    <string name="widget_download">DOWNLOAD</string>
+    <string name="widget_upload">UPLOAD</string>
+    <string name="widget_wifi_today">WIFI TODAY</string>
+    <string name="widget_mobile_today">MOBILE TODAY</string>
+    <string name="dash">--</string>
+    <string name="zero_mb">0 MB</string>
+
+    <!-- Service notification strings -->
+    <string name="notif_title_updown">↓ %1$s  ↑ %2$s</string>
+    <string name="notif_title_total">%1$s</string>
+    <string name="notif_today">Wifi %1$s · Mobile %2$s</string>
+    <string name="notif_limit">%1$d%% limit</string>
+    <string name="action_pause">Pause</string>
+    <string name="alert_cycle_text">Monthly data used: %1$s of %2$s limit</string>
+    <string name="alert_daily_text">Daily data used: %1$s of %2$s limit</string>
+    <string name="alert_title_reached">Data limit reached</string>
+    <string name="alert_title_warning">Data limit %1$d%% reached</string>
+
+    <!-- AdMob real Ad Unit IDs (Google Ad Units) -->
+
+    <string name="admob_app_id">ca-app-pub-5917787561927137~7012525009</string>
+    <string name="admob_banner_id">ca-app-pub-5917787561927137/4386361660</string>
+    <string name="admob_interstitial_id">ca-app-pub-5917787561927137/4967322305</string>
+</resources>
