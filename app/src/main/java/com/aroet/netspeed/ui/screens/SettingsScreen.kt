@@ -1,5 +1,8 @@
 package com.aroet.netspeed.ui.screens
 
+import com.aroet.netspeed.data.CycleMode
+import com.aroet.netspeed.ads.AdManager
+import com.aroet.netspeed.ads.Consent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -69,12 +72,14 @@ fun SettingsScreen(
     val c = Ink.colors
     val context = LocalContext.current
     var showLimitDialog by remember { mutableStateOf(false) }
+    var showDailyDialog by remember { mutableStateOf(false) }
+    var showCycleDialog by remember { mutableStateOf(false) }
     var showClearDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 120.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         item {
@@ -84,10 +89,6 @@ fun SettingsScreen(
                 color = c.text,
                 modifier = Modifier.statusBarsPadding().padding(top = 12.dp),
             )
-        }
-
-        item {
-            BannerAdView()
         }
 
         item {
@@ -150,12 +151,54 @@ fun SettingsScreen(
         }
 
         item {
+            Group("Privacy") {
+                SwitchRow(
+                    title = "Hide public IP",
+                    subtitle = "Keep your IP address off the dashboard.",
+                    checked = settings.hidePublicIp,
+                    onChange = viewModel::setHidePublicIp,
+                )
+                val activity = context as? android.app.Activity
+                if (activity != null && AdManager.isReady && Consent.privacyOptionsRequired(activity)) {
+                    RowDivider()
+                    ValueRow(
+                        title = "Ad privacy choices",
+                        subtitle = "Review or change your consent.",
+                        value = "",
+                        onClick = { Consent.showPrivacyOptions(activity) },
+                    )
+                }
+            }
+        }
+
+        item {
             Group("Data") {
                 ValueRow(
                     title = "Monthly mobile limit",
                     subtitle = "Show progress and get an alert when you reach it.",
                     value = if (settings.monthlyLimitBytes > 0L) Fmt.bytesText(settings.monthlyLimitBytes) else "Off",
                     onClick = { showLimitDialog = true },
+                )
+                RowDivider()
+                ValueRow(
+                    title = "Daily mobile limit",
+                    subtitle = "Alert at 80%, 90% and 100% while the meter runs.",
+                    value = if (settings.dailyLimitBytes > 0L) Fmt.bytesText(settings.dailyLimitBytes) else "Off",
+                    onClick = { showDailyDialog = true },
+                )
+                RowDivider()
+                ValueRow(
+                    title = "Data cycle",
+                    subtitle = "When your mobile data allowance starts again.",
+                    value = if (settings.cycleMode == CycleMode.Pack) "${settings.cyclePackDays} days" else "Day ${settings.cycleResetDay}",
+                    onClick = { showCycleDialog = true },
+                )
+                RowDivider()
+                ValueRow(
+                    title = "Export usage (CSV)",
+                    subtitle = "Share your daily totals as a spreadsheet.",
+                    value = "",
+                    onClick = { viewModel.exportUsage { shareCsv(context, it) } },
                 )
                 RowDivider()
                 ValueRow(
@@ -187,6 +230,10 @@ fun SettingsScreen(
         }
 
         item {
+            BannerAdView("settings")
+        }
+
+        item {
             Group("About") {
                 ValueRow(
                     title = "NetSpeed",
@@ -194,17 +241,52 @@ fun SettingsScreen(
                     value = versionName(context),
                     onClick = null,
                 )
+                RowDivider()
+                ValueRow(
+                    title = "Rate NetSpeed",
+                    subtitle = "Leave a review on Google Play.",
+                    value = "",
+                    onClick = { openStoreListing(context) },
+                )
             }
         }
     }
 
     if (showLimitDialog) {
         LimitDialog(
+            title = "Monthly mobile limit",
             currentBytes = settings.monthlyLimitBytes,
             onDismiss = { showLimitDialog = false },
             onSave = {
                 viewModel.setMonthlyLimit(it)
                 showLimitDialog = false
+            },
+        )
+    }
+
+    if (showDailyDialog) {
+        LimitDialog(
+            title = "Daily mobile limit",
+            currentBytes = settings.dailyLimitBytes,
+            onDismiss = { showDailyDialog = false },
+            onSave = {
+                viewModel.setDailyLimit(it)
+                showDailyDialog = false
+            },
+        )
+    }
+
+    if (showCycleDialog) {
+        CycleDialog(
+            settings = settings,
+            onDismiss = { showCycleDialog = false },
+            onMonthly = {
+                viewModel.setMonthlyCycle(it)
+                showCycleDialog = false
+            },
+            onPack = {
+                viewModel.setPackCycle(it)
+                showCycleDialog = false
             },
         )
     }

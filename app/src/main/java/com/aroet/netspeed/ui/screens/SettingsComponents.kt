@@ -1,5 +1,7 @@
 package com.aroet.netspeed.ui.screens
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -92,7 +94,7 @@ internal fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onCha
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable { onChange(!checked) }
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -103,7 +105,7 @@ internal fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onCha
         Spacer(Modifier.width(16.dp))
         Switch(
             checked = checked,
-            onCheckedChange = onChange,
+            onCheckedChange = null,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = c.onAccent,
                 checkedTrackColor = c.down,
@@ -200,7 +202,7 @@ private fun Swatch(selected: Boolean, onClick: () -> Unit, content: @Composable 
 }
 
 @Composable
-internal fun LimitDialog(currentBytes: Long, onDismiss: () -> Unit, onSave: (Long) -> Unit) {
+internal fun LimitDialog(title: String, currentBytes: Long, onDismiss: () -> Unit, onSave: (Long) -> Unit) {
     val c = Ink.colors
     val mb = 1_048_576.0
     val gb = 1_073_741_824.0
@@ -221,7 +223,7 @@ internal fun LimitDialog(currentBytes: Long, onDismiss: () -> Unit, onSave: (Lon
         containerColor = c.card,
         titleContentColor = c.text,
         textContentColor = c.muted,
-        title = { Text("Monthly mobile limit") },
+        title = { Text(title) },
         text = {
             Column {
                 Text("Leave empty to turn the limit off.")
@@ -231,7 +233,7 @@ internal fun LimitDialog(currentBytes: Long, onDismiss: () -> Unit, onSave: (Lon
 
                 OutlinedTextField(
                     value = text,
-                    onValueChange = { input -> text = input.filter { ch -> ch.isDigit() || ch == '.' }.take(7) },
+                    onValueChange = { input -> text = input.replace(',', '.').filter { ch -> ch.isDigit() || ch == '.' }.take(7) },
                     singleLine = true,
                     isError = isInvalid,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -289,4 +291,81 @@ internal fun versionName(context: Context): String = try {
     "v" + (context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "")
 } catch (_: Exception) {
     ""
+}
+
+@Composable
+internal fun CycleDialog(
+    settings: AppSettings,
+    onDismiss: () -> Unit,
+    onMonthly: (Int) -> Unit,
+    onPack: (Int) -> Unit,
+) {
+    val c = Ink.colors
+    val packs = listOf(7, 15, 28, 30)
+    var mode by remember { mutableIntStateOf(settings.cycleMode.ordinal) }
+    var day by remember { mutableStateOf(settings.cycleResetDay.toString()) }
+    var pack by remember { mutableIntStateOf(packs.indexOf(settings.cyclePackDays).let { if (it < 0) 3 else it }) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = c.card,
+        titleContentColor = c.text,
+        textContentColor = c.muted,
+        title = { Text("Data cycle") },
+        text = {
+            Column {
+                Segmented(listOf("Monthly", "Data pack"), mode, { mode = it })
+                Spacer(Modifier.height(16.dp))
+                if (mode == 0) {
+                    OutlinedTextField(
+                        value = day,
+                        onValueChange = { input -> day = input.filter { it.isDigit() }.take(2) },
+                        singleLine = true,
+                        label = { Text("Reset day (1–28)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    Text("Pack length. A new pack length starts counting today.")
+                    Spacer(Modifier.height(12.dp))
+                    Segmented(packs.map { "$it d" }, pack, { pack = it })
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = mode == 1 || (day.toIntOrNull() ?: 0) in 1..28,
+                onClick = { if (mode == 0) onMonthly(day.toInt()) else onPack(packs[pack]) },
+            ) { Text("Save", color = c.down) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = c.text) } },
+    )
+}
+
+internal fun shareCsv(context: Context, file: java.io.File?) {
+    try {
+        requireNotNull(file)
+        val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/csv"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = android.content.ClipData.newRawUri("", uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(send, "Export usage"))
+    } catch (_: Exception) {
+        android.widget.Toast.makeText(context, "Couldn't export usage", android.widget.Toast.LENGTH_SHORT).show()
+    }
+}
+
+internal fun openStoreListing(context: Context) {
+    val id = context.packageName
+    fun view(url: String) = context.startActivity(
+        Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    )
+    try {
+        view("market://details?id=$id")
+    } catch (_: Exception) {
+        runCatching { view("https://play.google.com/store/apps/details?id=$id") }
+    }
 }

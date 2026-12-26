@@ -36,39 +36,39 @@ fun buildPalette(
     return if (dark) {
         Palette(
             isDark = true,
-            bg = if (pureBlack) Color(0xFF000000) else Color(0xFF0A0E14),
-            card = if (pureBlack) Color(0xFF0D1015) else Color(0xFF121923),
-            cardHigh = if (pureBlack) Color(0xFF181C22) else Color(0xFF1A2330),
-            line = if (pureBlack) Color(0xFF222831) else Color(0xFF263242),
-            text = Color(0xFFE9EEF5),
-            muted = Color(0xFF8D9BAD),
+            bg = if (pureBlack) Color(0xFF000000) else Color(0xFF1F1E1D),
+            card = if (pureBlack) Color(0xFF12110F) else Color(0xFF282724),
+            cardHigh = if (pureBlack) Color(0xFF1F1E1B) else Color(0xFF34322E),
+            line = if (pureBlack) Color(0xFF2A2925) else Color(0xFF3D3B36),
+            text = Color(0xFFF5F4EE),
+            muted = Color(0xFFADAA9F),
             down = down,
             up = up,
-            onAccent = Color(0xFF0A0E14),
-            warn = Color(0xFFFFB84D),
-            danger = Color(0xFFFF6B6B),
-            tickOff = if (pureBlack) Color(0xFF1B2028) else Color(0xFF202A38),
+            onAccent = Color(0xFF1F1E1D),
+            warn = Color(0xFFE3B562),
+            danger = Color(0xFFF08078),
+            tickOff = if (pureBlack) Color(0xFF24231F) else Color(0xFF3A3833),
         )
     } else {
         Palette(
             isDark = false,
-            bg = Color(0xFFF2F4F8),
+            bg = Color(0xFFFAF9F5),
             card = Color(0xFFFFFFFF),
-            cardHigh = Color(0xFFE9EDF3),
-            line = Color(0xFFDCE2EA),
-            text = Color(0xFF0F1722),
-            muted = Color(0xFF5F6B7A),
+            cardHigh = Color(0xFFF0EEE6),
+            line = Color(0xFFE8E5DA),
+            text = Color(0xFF1F1E1D),
+            muted = Color(0xFF6B6961),
             down = down,
             up = up,
             onAccent = Color(0xFFFFFFFF),
-            warn = Color(0xFFB87300),
-            danger = Color(0xFFD64545),
-            tickOff = Color(0xFFD5DCE6),
+            warn = Color(0xFF9A6700),
+            danger = Color(0xFFB3362D),
+            tickOff = Color(0xFFEBE8DE),
         )
     }
 }
 
-val LocalPalette = staticCompositionLocalOf { buildPalette(true, Accent.Ultramarine, false) }
+val LocalPalette = staticCompositionLocalOf { buildPalette(true, Accent.Clay, false) }
 
 object Ink {
     val colors: Palette

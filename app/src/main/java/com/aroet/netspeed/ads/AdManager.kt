@@ -1,5 +1,10 @@
 package com.aroet.netspeed.ads
 
+import android.view.ViewGroup
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.staticCompositionLocalOf
+import android.os.Handler
+import android.os.Looper
 import android.app.Activity
 import android.content.Context
 import android.util.Log
@@ -45,7 +50,11 @@ object AdManager {
     private const val RETESTS_BETWEEN_ADS = 3
     private const val MIN_INTERSTITIAL_INTERVAL_MS = 15 * 60_000L
 
-    @Volatile
+    /** True once the SDK is ready; the banner is only created after that. */
+    var isReady by mutableStateOf(false)
+        private set
+
+    private var isInitializing = false
     private var isInitialized = false
     private var interstitialAd: InterstitialAd? = null
     private var isInterstitialLoading = false
@@ -63,10 +72,20 @@ object AdManager {
             onInitialized()
             return
         }
-        MobileAds.initialize(context.applicationContext) { initializationStatus ->
-            Log.d(TAG, "AdMob SDK initialized: $initializationStatus")
-            isInitialized = true
-            onInitialized()
+        if (isInitializing) return
+        isInitializing = true
+        try {
+            MobileAds.initialize(context.applicationContext) { status ->
+                Handler(Looper.getMainLooper()).post {
+                    Log.d(TAG, "AdMob SDK initialized: $status")
+                    isInitialized = true
+                    isReady = true
+                    onInitialized()
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "MobileAds initialization failed", e)
+            isInitializing = false
         }
     }
 
@@ -88,7 +107,7 @@ object AdManager {
         onAdLoaded: () -> Unit = {},
         onAdFailed: (LoadAdError) -> Unit = {}
     ) {
-        if (interstitialAd != null || isInterstitialLoading || sessionAdCount >= MAX_INTERSTITIALS_PER_SESSION) {
+        if (!isInitialized || interstitialAd != null || isInterstitialLoading || sessionAdCount >= MAX_INTERSTITIALS_PER_SESSION) {
             return
         }
 
@@ -214,70 +233,52 @@ object AdManager {
     }
 }
 
-/**
- * Reusable Jetpack Compose Banner Ad View.
- * Displays a Banner Ad loaded from `strings.xml`.
- * Automatically collapses to 0.dp size if ad fails to load (due to no internet, AdGuard, DNS blocker, etc.)
- * so that no blank space or empty container is shown.
- */
-@Composable
-fun BannerAdView(
-    modifier: Modifier = Modifier,
-    @StringRes adUnitResId: Int = R.string.admob_banner_id,
-    adSize: AdSize = AdSize.BANNER
-) {
-    var isAdLoaded by remember { mutableStateOf(false) }
-    val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val adView = remember(context, adUnitResId, adSize) {
+/** One AdView per screen slot, kept for the whole activity so scrolling never requests a new ad. */
+class BannerHolder(context: Context) {
+    var isLoaded by mutableStateOf(false)
+        private set
+
+    val view: AdView? = try {
         AdView(context).apply {
-            setAdSize(adSize)
-            adUnitId = context.getString(adUnitResId)
+            setAdSize(AdSize.BANNER)
+            adUnitId = context.getString(R.string.admob_banner_id)
             adListener = object : AdListener() {
                 override fun onAdLoaded() {
-                    Log.d("BannerAdView", "Banner ad loaded successfully.")
-                    isAdLoaded = true
+                    isLoaded = true
                 }
 
                 override fun onAdFailedToLoad(error: LoadAdError) {
-                    Log.e("BannerAdView", "Banner ad failed to load: ${error.message}")
-                    isAdLoaded = false
+                    Log.d("BannerAdView", "Banner failed: ${error.message}")
                 }
             }
             loadAd(AdRequest.Builder().build())
         }
+    } catch (e: Exception) {
+        Log.e("BannerAdView", "Banner initialization failed", e)
+        null
     }
+}
 
-    DisposableEffect(adView, lifecycleOwner) {
-        val lifecycle = lifecycleOwner.lifecycle
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> adView.resume()
-                Lifecycle.Event.ON_PAUSE -> adView.pause()
-                else -> Unit
-            }
-        }
-        lifecycle.addObserver(observer)
-        onDispose {
-            lifecycle.removeObserver(observer)
-            adView.pause()
-            adView.destroy()
-        }
-    }
+val LocalBanners = staticCompositionLocalOf { mutableMapOf<String, BannerHolder>() }
 
+/** Collapses to nothing until an ad has actually loaded. */
+@Composable
+fun BannerAdView(slot: String, modifier: Modifier = Modifier) {
+    if (!AdManager.isReady) return
+    val context = LocalContext.current
+    val banners = LocalBanners.current
+    val holder = remember(slot) { banners.getOrPut(slot) { BannerHolder(context) } }
+    val bannerView = holder.view ?: return
     Box(
-        modifier = if (isAdLoaded) {
-            modifier
-                .fillMaxWidth()
-                .padding(vertical = 6.dp)
-        } else {
-            Modifier.size(0.dp)
-        },
-        contentAlignment = Alignment.Center
+        modifier = modifier.fillMaxWidth().then(if (holder.isLoaded) Modifier.padding(vertical = 6.dp) else Modifier.height(0.dp)),
+        contentAlignment = Alignment.Center,
     ) {
         AndroidView(
             modifier = Modifier.wrapContentSize(),
-            factory = { adView },
+            factory = {
+                (bannerView.parent as? ViewGroup)?.removeView(bannerView)
+                bannerView
+            },
         )
     }
 }

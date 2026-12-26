@@ -1,5 +1,6 @@
 package com.aroet.netspeed.ui.components
 
+import androidx.compose.foundation.border
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -49,7 +50,7 @@ fun AppIcon(@DrawableRes id: Int, tint: Color, modifier: Modifier = Modifier, si
 fun Panel(
     modifier: Modifier = Modifier,
     padding: Dp = 18.dp,
-    shape: RoundedCornerShape = RoundedCornerShape(14.dp),
+    shape: RoundedCornerShape = RoundedCornerShape(20.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = Ink.colors
@@ -58,6 +59,7 @@ fun Panel(
             .fillMaxWidth()
             .clip(shape)
             .background(c.card)
+            .border(1.dp, c.line, shape)
             .padding(padding),
         content = content,
     )

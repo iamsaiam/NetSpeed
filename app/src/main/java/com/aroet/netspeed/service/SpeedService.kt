@@ -1,6 +1,7 @@
 package com.aroet.netspeed.service
 
-import android.app.Notification
+import android.content.ComponentName
+import android.service.quicksettings.TileService
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -131,6 +132,10 @@ class SpeedService : Service() {
             networkCallbackRegistered = false
         }
         SpeedRepository.update { it.copy(running = false, downBps = 0L, upBps = 0L) }
+        notificationController.clear()
+        // Widgets and the Quick Settings tile must not keep showing a running meter.
+        runCatching { NetSpeedWidgetProvider.updateAllWidgets(this) }
+        runCatching { TileService.requestListeningState(this, ComponentName(this, MeterTileService::class.java)) }
         super.onDestroy()
     }
 
@@ -172,6 +177,7 @@ class SpeedService : Service() {
                 val interactive = pm.isInteractive
                 // Slow down while the screen is off; nobody is watching the number.
                 delay(if (interactive) 1_000L else 5_000L)
+                if (!scope.isActive) break
                 try {
                     val now = SystemClock.elapsedRealtime()
                     val dt = max(now - prevTime, 1L)
@@ -229,6 +235,7 @@ class SpeedService : Service() {
                 }
             }
         } finally {
+            SpeedRepository.update { it.copy(running = false, downBps = 0L, upBps = 0L) }
             try {
                 tracker.flush()
             } catch (e: Exception) {

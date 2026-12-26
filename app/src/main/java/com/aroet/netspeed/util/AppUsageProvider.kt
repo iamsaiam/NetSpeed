@@ -64,7 +64,7 @@ object AppUsageProvider {
         val result = ArrayList<AppUsageInfo>()
         var otherWifi = 0L
         var otherMobile = 0L
-        for (uid in wifi.keys + mobile.keys) {
+        for (uid in (wifi.keys + mobile.keys).distinct()) {
             val w = wifi[uid] ?: 0L
             val m = mobile[uid] ?: 0L
             if (w + m <= 0L) continue

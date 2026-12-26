@@ -1,5 +1,6 @@
 package com.aroet.netspeed
 
+import com.aroet.netspeed.ads.Consent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,6 +17,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent { InetSpeedRoot(viewModel) }
+        Consent.gather(this)
     }
 
     override fun onStart() {

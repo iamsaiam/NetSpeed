@@ -9,6 +9,17 @@ import kotlinx.coroutines.flow.asStateFlow
 class SettingsStore(context: Context) {
 
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    init {
+        // One-time move to the Clay theme for people upgrading from 2.x, who have the old accent stored.
+        if (prefs.getInt(KEY_THEME_VERSION, 0) < THEME_VERSION) {
+            prefs.edit()
+                .putString("accent", Accent.Clay.name)
+                .putBoolean("dynamicColor", false)
+                .putInt(KEY_THEME_VERSION, THEME_VERSION)
+                .apply()
+        }
+    }
+
     private val _state = MutableStateFlow(read())
     val state: StateFlow<AppSettings> = _state.asStateFlow()
 
@@ -100,6 +111,8 @@ class SettingsStore(context: Context) {
         name?.let { n -> enumValues<E>().firstOrNull { it.name == n } } ?: fallback
 
     private companion object {
+        const val KEY_THEME_VERSION = "themeVersion"
+        const val THEME_VERSION = 2
         const val NO_KEY = Long.MIN_VALUE
         const val KEY_CYCLE_KEY = "cycleAlertKey"
         const val KEY_CYCLE_PCT = "cycleAlertPercent"

@@ -143,24 +143,30 @@ class UsageDb(context: Context) :
     /** Stores a result and returns its row id. Keeps at most [MAX_TESTS] rows. */
     fun saveSpeedTest(r: SpeedTestResult): Long {
         val db = writableDatabase
-        val values = ContentValues().apply {
-            put("timestamp", r.timestamp)
-            put("isp_name", r.ispName)
-            put("conn_type", r.link.name)
-            put("ping", r.pingMs)
-            put("jitter", r.jitterMs)
-            put("loss", r.lossPercent)
-            put("download", r.downloadBps)
-            put("upload", r.uploadBps)
-            put("server", r.server)
-            put("data_capped", if (r.dataCapped) 1 else 0)
+        db.beginTransaction()
+        try {
+            val values = ContentValues().apply {
+                put("timestamp", r.timestamp)
+                put("isp_name", r.ispName)
+                put("conn_type", r.link.name)
+                put("ping", r.pingMs)
+                put("jitter", r.jitterMs)
+                put("loss", r.lossPercent)
+                put("download", r.downloadBps)
+                put("upload", r.uploadBps)
+                put("server", r.server)
+                put("data_capped", if (r.dataCapped) 1 else 0)
+            }
+            val id = db.insert("speed_tests", null, values)
+            db.execSQL(
+                "DELETE FROM speed_tests WHERE id NOT IN " +
+                    "(SELECT id FROM speed_tests ORDER BY timestamp DESC LIMIT $MAX_TESTS)"
+            )
+            db.setTransactionSuccessful()
+            return id
+        } finally {
+            db.endTransaction()
         }
-        val id = db.insert("speed_tests", null, values)
-        db.execSQL(
-            "DELETE FROM speed_tests WHERE id NOT IN " +
-                "(SELECT id FROM speed_tests ORDER BY timestamp DESC LIMIT $MAX_TESTS)"
-        )
-        return id
     }
 
     fun getSpeedTestHistory(limit: Int = 30): List<SpeedTestResult> {

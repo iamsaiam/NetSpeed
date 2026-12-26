@@ -1,13 +1,47 @@
-# Keep all app package classes and members
--keep class com.aroet.netspeed.** { *; }
+# Optimize and shrink app code safely
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable
 
-# Keep Android components
--keep public class * extends android.app.Application { *; }
--keep public class * extends android.app.Service { *; }
--keep public class * extends android.content.BroadcastReceiver { *; }
--keep public class * extends android.content.ContentProvider { *; }
--keep public class * extends android.app.job.JobService { *; }
+# Keep Room generated implementations (_Impl) and WorkManager database initialization
+-keep class *_Impl { *; }
+-keep class androidx.work.impl.WorkDatabase* { *; }
+-keep class androidx.work.impl.WorkManagerImpl { *; }
+-keep class androidx.startup.** { *; }
 
-# Keep SQLite helpers and data models
--keep class * extends android.database.sqlite.SQLiteOpenHelper { *; }
--keepattributes *Annotation*,Signature,EnclosingMethod
+# Keep all app data classes and models
+-keep class com.aroet.netspeed.data.** { *; }
+
+# Keep all enums and their valueOf / values methods (prevents R8 from obfuscating enum names stored in SharedPreferences and SQLite)
+-keepclassmembers enum com.aroet.netspeed.** {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}
+
+# Keep app service, receiver, tile, and widget classes
+-keep class com.aroet.netspeed.service.** { *; }
+-keep class com.aroet.netspeed.widget.** { *; }
+-keep class com.aroet.netspeed.util.** { *; }
+-keep class com.aroet.netspeed.ads.** { *; }
+-keep class com.aroet.netspeed.MainViewModel { *; }
+-keep class com.aroet.netspeed.MainActivity { *; }
+-keep class com.aroet.netspeed.InetSpeedApp { *; }
+
+# Keep Google Mobile Ads SDK (AdMob)
+-keep class com.google.android.gms.ads.** { *; }
+-keep class com.google.android.gms.internal.ads.** { *; }
+
+# Keep Google User Messaging Platform (UMP / Consent SDK)
+-keep class com.google.android.ump.** { *; }
+-keep class com.google.android.gms.internal.consent_sdk.** { *; }
+
+# Keep Javascript interfaces for WebViews used by Ads
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
+# Keep SQLite helpers
+-keepclassmembers class * extends android.database.sqlite.SQLiteOpenHelper { *; }
+
+# Keep Kotlin coroutine atomic updaters
+-keepclassmembers class kotlinx.coroutines.** {
+    volatile <fields>;
+}

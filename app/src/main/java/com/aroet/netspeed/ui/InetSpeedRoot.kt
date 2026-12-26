@@ -1,5 +1,22 @@
 package com.aroet.netspeed.ui
 
+import com.aroet.netspeed.ads.BannerHolder
+import com.aroet.netspeed.ads.LocalBanners
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.selection.selectable
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -127,41 +144,61 @@ fun InetSpeedRoot(viewModel: MainViewModel) {
             }
         }
 
-        Box(Modifier.fillMaxSize().background(c.bg)) {
-            Crossfade(targetState = tab, label = "tabs") { current ->
-                when (current) {
-                    0 -> DashboardScreen(
-                        viewModel = viewModel,
-                        live = live,
-                        settings = settings,
-                        history = history,
-                        notificationsOn = notificationsOn,
-                        onAllowNotifications = allowNotifications,
-                        onMonitoring = viewModel::setMonitoring,
-                        listState = dashboardState,
-                    )
+        val banners = remember { mutableMapOf<String, BannerHolder>() }
+        LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { banners.values.forEach { it.view?.pause() } }
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { banners.values.forEach { it.view?.resume() } }
+        DisposableEffect(Unit) { onDispose { banners.values.forEach { it.view?.destroy() } } }
 
-                    1 -> UsageScreen(
-                        viewModel = viewModel,
-                        live = live,
-                        settings = settings,
-                        history = history,
-                        listState = usageState,
-                    )
+        CompositionLocalProvider(LocalBanners provides banners) {
+        Scaffold(
+            containerColor = c.bg,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            bottomBar = { BottomBar(selectedIndex = tab, onSelect = { tab = it }) },
+        ) { inner ->
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(bottom = inner.calculateBottomPadding())
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Crossfade(targetState = tab, label = "tabs", modifier = Modifier.widthIn(max = 640.dp)) { current ->
+                    when (current) {
+                        0 -> DashboardScreen(
+                            viewModel = viewModel,
+                            live = live,
+                            settings = settings,
+                            history = history,
+                            notificationsOn = notificationsOn,
+                            onAllowNotifications = allowNotifications,
+                            onMonitoring = viewModel::setMonitoring,
+                            listState = dashboardState,
+                        )
 
-                    else -> SettingsScreen(
-                        settings = settings,
-                        viewModel = viewModel,
-                        listState = settingsState,
-                    )
+                        1 -> UsageScreen(
+                            viewModel = viewModel,
+                            live = live,
+                            settings = settings,
+                            history = history,
+                            listState = usageState,
+                        )
+
+                        else -> SettingsScreen(
+                            settings = settings,
+                            viewModel = viewModel,
+                            listState = settingsState,
+                        )
+                    }
                 }
+                // Keeps scrolled content from colliding with the status bar icons.
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .windowInsetsTopHeight(WindowInsets.statusBars)
+                        .background(c.bg.copy(alpha = 0.96f)),
+                )
             }
-
-            BottomBar(
-                selectedIndex = tab,
-                onSelect = { tab = it },
-                modifier = Modifier.align(Alignment.BottomCenter),
-            )
+        }
         }
     }
 }
@@ -169,46 +206,35 @@ fun InetSpeedRoot(viewModel: MainViewModel) {
 private data class NavItem(val label: String, val icon: Int)
 
 @Composable
-private fun BottomBar(selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+private fun BottomBar(selectedIndex: Int, onSelect: (Int) -> Unit) {
     val c = Ink.colors
     val items = listOf(
         NavItem("Live", R.drawable.ic_nav_live),
         NavItem("Usage", R.drawable.ic_nav_usage),
         NavItem("Settings", R.drawable.ic_nav_settings),
     )
-    val shape = RoundedCornerShape(34.dp)
-    Row(
-        modifier = modifier
-            .navigationBarsPadding()
-            .padding(bottom = 12.dp)
-            .clip(shape)
-            .background(c.card)
-            .border(1.dp, c.line, shape)
-            .padding(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        items.forEachIndexed { index, item ->
-            val isSelected = index == selectedIndex
-            val bg by animateColorAsState(if (isSelected) c.down else Color.Transparent, label = "navBg")
-            val fg = if (isSelected) c.onAccent else c.muted
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(bg)
-                    .clickable { onSelect(index) }
-                    .semantics {
-                        role = Role.Tab
-                        contentDescription = item.label
-                        selected = isSelected
+    Column(Modifier.fillMaxWidth().background(c.card)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = 8.dp)) {
+            items.forEachIndexed { index, item ->
+                val isSelected = index == selectedIndex
+                val bg by animateColorAsState(
+                    if (isSelected) c.down.copy(alpha = 0.16f) else Color.Transparent,
+                    label = "navBg",
+                )
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(index) }),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        Modifier.clip(RoundedCornerShape(16.dp)).background(bg).padding(horizontal = 20.dp, vertical = 5.dp),
+                    ) {
+                        AppIcon(item.icon, if (isSelected) c.down else c.muted, size = 22.dp)
                     }
-                    .padding(horizontal = 18.dp, vertical = 12.dp)
-                    .animateContentSize(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AppIcon(item.icon, fg, size = 22.dp)
-                if (isSelected) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(item.label, style = AppType.bodyMedium, color = fg)
+                    Spacer(Modifier.height(3.dp))
+                    Text(item.label, style = AppType.caption, color = if (isSelected) c.text else c.muted)
                 }
             }
         }

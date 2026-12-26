@@ -95,11 +95,19 @@ internal class SpeedNotificationController(
     private fun statusIcon(value: String, unitLabel: String): Bitmap {
         val key = "$value|$unitLabel"
         val cached = lastIcon
-        if (cached != null && key == lastIconKey) return cached
+        if (cached != null && key == lastIconKey && !cached.isRecycled) return cached
+        cached?.takeIf { !it.isRecycled }?.recycle()
         return StatusIcon.render(value, unitLabel).also {
             lastIcon = it
             lastIconKey = key
         }
+    }
+
+    fun clear() {
+        lastIcon?.takeIf { !it.isRecycled }?.recycle()
+        lastIcon = null
+        lastIconKey = ""
+        lastNotificationKey = ""
     }
 
     private fun buildNotification(

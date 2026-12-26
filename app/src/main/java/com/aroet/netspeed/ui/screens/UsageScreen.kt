@@ -82,7 +82,7 @@ fun UsageScreen(
     var showAllApps by rememberSaveable { mutableStateOf(false) }
 
     // Everything is derived from one 62-day series so the ledger and the chart always agree.
-    val all = buildSeries(history, today - 61, today, live)
+    val all = buildSeries(history, minOf(today - 61, monthStart), today, live)
     val start = when (range) {
         0 -> today - 6
         1 -> today - 29
@@ -96,7 +96,7 @@ fun UsageScreen(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 120.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         item {
@@ -110,7 +110,7 @@ fun UsageScreen(
 
         item {
             Segmented(
-                options = listOf("7 days", "30 days", "This month"),
+                options = listOf("7 days", "30 days", "This cycle"),
                 selected = range,
                 onSelect = {
                     range = it
@@ -168,7 +168,7 @@ fun UsageScreen(
         }
 
         item {
-            BannerAdView()
+            BannerAdView("usage")
         }
 
         item {
@@ -188,14 +188,9 @@ fun UsageScreen(
                 onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
             }
 
-            androidx.compose.runtime.LaunchedEffect(range, hasPermission) {
+            androidx.compose.runtime.LaunchedEffect(start, hasPermission) {
                 if (hasPermission) {
-                    val periodDays = when (range) {
-                        0 -> 7
-                        1 -> 30
-                        else -> 30
-                    }
-                    viewModel.loadAppUsage(periodDays)
+                    viewModel.loadAppUsage(minOf(start, today))
                 }
             }
 
@@ -411,7 +406,7 @@ private fun Ledger(all: List<DayUsage>, today: Long, monthStart: Long) {
         "Today" to all.filter { it.day == today },
         "Last 7 days" to all.filter { it.day >= today - 6 },
         "Last 30 days" to all.filter { it.day >= today - 29 },
-        "This month" to all.filter { it.day >= monthStart },
+        "This cycle" to all.filter { it.day >= monthStart },
     )
     Panel {
         Row(Modifier.fillMaxWidth()) {
@@ -445,7 +440,7 @@ private fun DayRow(
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .background(if (highlighted) c.cardHigh else Color.Transparent, RoundedCornerShape(20.dp))
+            .background(if (highlighted) c.cardHigh else Color.Transparent, RoundedCornerShape(12.dp))
             .padding(horizontal = 12.dp, vertical = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

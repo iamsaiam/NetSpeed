@@ -88,7 +88,7 @@ object NetworkInspector {
             val info = caps.transportInfo
             if (info is WifiInfo) return info
         }
-        val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return null
+        val wm = (context.applicationContext ?: context).getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return null
         @Suppress("DEPRECATION")
         return wm.connectionInfo
     }

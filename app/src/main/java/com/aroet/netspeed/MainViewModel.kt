@@ -1,5 +1,8 @@
 package com.aroet.netspeed
 
+import com.aroet.netspeed.data.CycleMode
+import com.aroet.netspeed.data.UsageSync
+import com.aroet.netspeed.util.CsvExport
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -70,12 +73,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val isPingTesting: StateFlow<Boolean> = _isPingTesting.asStateFlow()
 
     private var speedTestJob: Job? = null
+    private var appUsageJob: Job? = null
+    private var appUsageFromDay = Days.today() - 6
 
     init {
         detectNetworkDetails()
         loadTestHistory()
-        loadAppUsage()
-        runDiagnostics()
         observeUsageTracker()
     }
 
@@ -89,18 +92,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onAppVisible() {
         viewModelScope.launch {
+            // Back-fill from system statistics, e.g. right after usage access was granted.
+            val synced = withContext(Dispatchers.IO) {
+                runCatching { UsageSync.sync(appContext, db, store) }.getOrDefault(false)
+            }
+            if (synced) (appContext as? InetSpeedApp)?.usageTracker?.notifyExternalChange()
             loadHistory()
         }
         detectNetworkDetails()
-        loadAppUsage()
-        runDiagnostics()
+        loadAppUsage(appUsageFromDay)
     }
 
     fun detectNetworkDetails() {
-        networkRepo.schedule()
-    }
-
-    fun runDiagnostics() {
         networkRepo.schedule()
     }
 
@@ -125,21 +128,34 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun runPingTest() {
         viewModelScope.launch {
             _isPingTesting.value = true
-            val results = com.aroet.netspeed.util.PingTester.testAll()
-            _pingResults.value = results
-            _isPingTesting.value = false
+            try {
+                val results = com.aroet.netspeed.util.PingTester.testAll()
+                _pingResults.value = results
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+            } finally {
+                _isPingTesting.value = false
+            }
         }
     }
 
-    fun loadAppUsage(days: Int = 30) {
-        viewModelScope.launch {
+    /** Per-app usage from the start of [fromDay] until now. */
+    fun loadAppUsage(fromDay: Long) {
+        appUsageFromDay = fromDay
+        appUsageJob?.cancel()
+        appUsageJob = viewModelScope.launch {
             _isAppUsageLoading.value = true
-            val startTime = System.currentTimeMillis() - 86400000L * days.toLong()
-            val list = withContext(Dispatchers.IO) {
-                AppUsageProvider.load(appContext, startTime, System.currentTimeMillis())
+            try {
+                val list = withContext(Dispatchers.IO) {
+                    val start = maxOf(Days.startOfDayMillis(fromDay), store.state.value.usageBaselineMillis)
+                    AppUsageProvider.load(appContext, start, System.currentTimeMillis())
+                }
+                _appUsageList.value = list
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+            } finally {
+                _isAppUsageLoading.value = false
             }
-            _appUsageList.value = list
-            _isAppUsageLoading.value = false
         }
     }
 
@@ -179,7 +195,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 withContext(Dispatchers.IO) { db.saveSpeedTest(res) }
                 loadTestHistory()
             } catch (e: CancellationException) {
-                _speedTestProgress.value = SpeedTestProgress(stage = SpeedTestStage.Idle)
+                // resetSpeedTest() already cleared the state; writing here could overwrite a newer test.
                 throw e
             } catch (e: SpeedTestException) {
                 _speedTestError.value = e.error
@@ -195,6 +211,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         speedTestJob?.cancel()
         _speedTestProgress.value = null
         _speedTestError.value = null
+    }
+
+    /** Closes the result card. */
+    fun dismissResult() {
+        _speedTestResult.value = null
+        _speedTestProgress.value = null
     }
 
     suspend fun loadHistory() {
@@ -219,6 +241,39 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         store.update { it.copy(monthlyLimitBytes = bytes.coerceAtLeast(0L)) }
         store.resetLimitAlerts()
     }
+    fun setDailyLimit(bytes: Long) {
+        store.update { it.copy(dailyLimitBytes = bytes.coerceAtLeast(0L)) }
+        store.resetLimitAlerts()
+    }
+    fun setMonthlyCycle(resetDay: Int) {
+        store.update { it.copy(cycleMode = CycleMode.Monthly, cycleResetDay = resetDay.coerceIn(1, 28)) }
+        store.resetLimitAlerts()
+    }
+    fun setPackCycle(days: Int) {
+        val today = Days.today()
+        store.update {
+            val keep = it.cycleMode == CycleMode.Pack && it.cyclePackDays == days && it.cyclePackStartDay > 0L
+            it.copy(
+                cycleMode = CycleMode.Pack,
+                cyclePackDays = days,
+                cyclePackStartDay = if (keep) it.cyclePackStartDay else today,
+            )
+        }
+        store.resetLimitAlerts()
+    }
+    fun setHidePublicIp(on: Boolean) = store.update { it.copy(hidePublicIp = on) }
+
+    fun exportUsage(onReady: (java.io.File?) -> Unit) {
+        viewModelScope.launch {
+            val file = withContext(Dispatchers.IO) {
+                runCatching {
+                    val dir = java.io.File(appContext.cacheDir, "share").apply { mkdirs() }
+                    java.io.File(dir, "netspeed_usage.csv").apply { writeText(CsvExport.usageCsv(db.all())) }
+                }.getOrNull()
+            }
+            onReady(file)
+        }
+    }
     fun setStartOnBoot(on: Boolean) = store.update { it.copy(startOnBoot = on) }
     fun markNotificationPermissionAsked() = store.update { it.copy(askedNotificationPermission = true) }
 
@@ -233,6 +288,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private companion object {
-        const val HISTORY_DAYS = 62L
+        const val HISTORY_DAYS = 400L
     }
 }

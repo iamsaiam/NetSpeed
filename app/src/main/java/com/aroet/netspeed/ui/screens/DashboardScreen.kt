@@ -1,10 +1,8 @@
 package com.aroet.netspeed.ui.screens
 
-import android.app.Activity
 import android.content.Context
 import android.net.ConnectivityManager
 import androidx.compose.foundation.background
-import com.aroet.netspeed.ads.AdManager
 import com.aroet.netspeed.ads.BannerAdView
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -98,15 +96,7 @@ fun DashboardScreen(
     val testResult by viewModel.speedTestResult.collectAsStateWithLifecycle()
     val speedError by viewModel.speedTestError.collectAsStateWithLifecycle()
     val detectedInfo by viewModel.networkDetails.collectAsStateWithLifecycle()
-    val startSpeedTest: (Boolean) -> Unit = { fullTestOnMetered ->
-        val start = { viewModel.runSpeedTest(fullTestOnMetered) }
-        val activity = context as? Activity
-        if (testResult != null && activity != null) {
-            AdManager.showInterstitialAd(activity, onAdDismissed = start)
-        } else {
-            start()
-        }
-    }
+    val startSpeedTest: (Boolean) -> Unit = { full -> viewModel.runSpeedTest(full) }
 
     androidx.compose.runtime.LaunchedEffect(Unit) {
         viewModel.detectNetworkDetails()
@@ -132,7 +122,7 @@ fun DashboardScreen(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 120.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         item {
@@ -164,7 +154,8 @@ fun DashboardScreen(
         }
 
         item {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Panel(padding = 16.dp) {
+              Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     if (isTesting) "Speed-test throughput" else "Live network speed",
                     style = AppType.caption,
@@ -181,6 +172,7 @@ fun DashboardScreen(
                         modifier = Modifier.widthIn(max = 340.dp).fillMaxWidth(),
                     )
                 }
+              }
             }
         }
 
@@ -222,10 +214,6 @@ fun DashboardScreen(
         }
 
         item {
-            BannerAdView()
-        }
-
-        item {
             SpeedTestSection(
                 viewModel = viewModel,
                 live = live,
@@ -237,6 +225,52 @@ fun DashboardScreen(
                 isTesting = isTesting,
                 onStartSpeedTest = startSpeedTest,
             )
+        }
+
+        item {
+            Panel {
+                Text("Used today", style = AppType.section, color = c.muted)
+                Spacer(Modifier.height(4.dp))
+                val (v, u) = Fmt.bytes(todayRow.total)
+                ValueUnit(v, u)
+                Spacer(Modifier.height(16.dp))
+                SplitBar(todayRow.wifi, todayRow.mobile, c.down, c.up)
+                Spacer(Modifier.height(16.dp))
+                UsageLine(R.drawable.ic_wifi, "Wi-Fi", todayRow.wifi, c.down)
+                Spacer(Modifier.height(10.dp))
+                UsageLine(R.drawable.ic_mobile, "Mobile data", todayRow.mobile, c.up)
+            }
+        }
+
+        if (settings.monthlyLimitBytes > 0L) {
+            item { LimitPanel(monthMobile, settings.monthlyLimitBytes, settings, today) }
+        }
+
+        item {
+            Panel {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Last 7 days", style = AppType.section, color = c.text, modifier = Modifier.weight(1f))
+                    Text(Fmt.bytesText(week.sumOf { it.total }), style = AppType.valueSmall, color = c.text)
+                }
+                Spacer(Modifier.height(16.dp))
+                UsageBars(week, height = 120.dp)
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth()) {
+                    week.forEach { d ->
+                        Text(
+                            text = Days.format(d.day, "EEE").take(3),
+                            style = AppType.caption,
+                            color = if (d.day == today) c.text else c.muted,
+                            modifier = Modifier.weight(1f),
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            BannerAdView("live")
         }
 
         item {
@@ -263,12 +297,9 @@ fun DashboardScreen(
                             }
                         }
                     }
-                    Text(
-                        text = if (diagnosticsData.loading) "Refreshing..." else "Refresh",
-                        style = AppType.caption,
-                        color = c.down,
-                        modifier = Modifier.clickable { viewModel.forceNetworkRefresh() }
-                    )
+                    TextButton(onClick = { viewModel.forceNetworkRefresh() }, enabled = !diagnosticsData.loading) {
+                        Text(if (diagnosticsData.loading) "Refreshing…" else "Refresh", style = AppType.bodyMedium, color = c.down)
+                    }
                 }
                 Spacer(Modifier.height(12.dp))
                 Row(
@@ -293,31 +324,38 @@ fun DashboardScreen(
                         )
                     }
                     Box(Modifier.width(1.dp).height(32.dp).background(c.line))
-                    val ipText = if (settings.hidePublicIp) "Hidden" else (diagnosticsData.publicIp?.ip ?: "—")
-                    StatCell(
-                        icon = R.drawable.ic_globe,
-                        label = "Public IP",
-                        value = ipText,
-                        unit = "",
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable {
-                                diagnosticsData.publicIp?.ip?.let { ip ->
-                                    if (!settings.hidePublicIp) {
-                                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
-                                        clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("Public IP", ip))
-                                        android.widget.Toast.makeText(context, "Copied IP: $ip", android.widget.Toast.LENGTH_SHORT).show()
-                                    }
-                                }
-                            }
-                    )
-                    Box(Modifier.width(1.dp).height(32.dp).background(c.line))
                     StatCell(
                         icon = R.drawable.ic_dns,
                         label = "DNS Latency",
                         value = diagnosticsData.dnsLatencyMs?.toString() ?: "—",
                         unit = if (diagnosticsData.dnsLatencyMs != null) "ms" else "",
                         modifier = Modifier.weight(1f)
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                val publicIp = diagnosticsData.publicIp?.ip
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(c.cardHigh)
+                        .clickable(enabled = publicIp != null && !settings.hidePublicIp) {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                            clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("Public IP", publicIp.orEmpty()))
+                            android.widget.Toast.makeText(context, "Public IP copied", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AppIcon(R.drawable.ic_globe, c.muted, size = 16.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Public IP", style = AppType.caption, color = c.muted)
+                    Text(
+                        if (settings.hidePublicIp) "Hidden" else (publicIp ?: "—"),
+                        style = AppType.bodyMedium,
+                        color = c.text,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.weight(1f).padding(start = 12.dp),
                     )
                 }
                 if (diagnosticsData.gatewayIp != null || diagnosticsData.wifi?.linkSpeedMbps != null || diagnosticsData.carrierName.isNotEmpty()) {
@@ -329,7 +367,8 @@ fun DashboardScreen(
                     }
                     diagnosticsData.wifi?.let { w ->
                         val bandInfo = if (w.band.isNotEmpty()) " · ${w.band} (Ch ${w.channel})" else ""
-                        Text("Link Speed: ${w.linkSpeedMbps} Mbps$bandInfo", style = AppType.caption, color = c.muted)
+                        val speed = if (w.linkSpeedMbps > 0) "${w.linkSpeedMbps} Mbps" else "unknown"
+                        Text("Link speed: $speed$bandInfo", style = AppType.caption, color = c.muted)
                     }
                     if (diagnosticsData.carrierName.isNotEmpty()) {
                         Text("Carrier: ${diagnosticsData.carrierName}", style = AppType.caption, color = c.muted)
@@ -349,12 +388,9 @@ fun DashboardScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text("Game & DNS Ping", style = AppType.section, color = c.text)
-                    Text(
-                        text = if (isPingTesting) "Testing..." else "Run Test",
-                        style = AppType.caption,
-                        color = c.down,
-                        modifier = Modifier.clickable(!isPingTesting) { viewModel.runPingTest() }
-                    )
+                    TextButton(onClick = { viewModel.runPingTest() }, enabled = !isPingTesting) {
+                        Text(if (isPingTesting) "Testing…" else "Run test", style = AppType.bodyMedium, color = c.down)
+                    }
                 }
                 Spacer(Modifier.height(12.dp))
                 if (pingList.isEmpty()) {
@@ -418,47 +454,6 @@ fun DashboardScreen(
             }
         }
 
-        item {
-            Panel {
-                Text("Used today", style = AppType.section, color = c.muted)
-                Spacer(Modifier.height(4.dp))
-                val (v, u) = Fmt.bytes(todayRow.total)
-                ValueUnit(v, u)
-                Spacer(Modifier.height(16.dp))
-                SplitBar(todayRow.wifi, todayRow.mobile, c.down, c.up)
-                Spacer(Modifier.height(16.dp))
-                UsageLine(R.drawable.ic_wifi, "Wi-Fi", todayRow.wifi, c.down)
-                Spacer(Modifier.height(10.dp))
-                UsageLine(R.drawable.ic_mobile, "Mobile data", todayRow.mobile, c.up)
-            }
-        }
-
-        if (settings.monthlyLimitBytes > 0L) {
-            item { LimitPanel(monthMobile, settings.monthlyLimitBytes, settings, today) }
-        }
-
-        item {
-            Panel {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Last 7 days", style = AppType.section, color = c.text, modifier = Modifier.weight(1f))
-                    Text(Fmt.bytesText(week.sumOf { it.total }), style = AppType.valueSmall, color = c.text)
-                }
-                Spacer(Modifier.height(16.dp))
-                UsageBars(week, height = 120.dp)
-                Spacer(Modifier.height(8.dp))
-                Row(Modifier.fillMaxWidth()) {
-                    week.forEach { d ->
-                        Text(
-                            text = Days.format(d.day, "EEE").take(3),
-                            style = AppType.caption,
-                            color = if (d.day == today) c.text else c.muted,
-                            modifier = Modifier.weight(1f),
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                }
-            }
-        }
     }
 
 

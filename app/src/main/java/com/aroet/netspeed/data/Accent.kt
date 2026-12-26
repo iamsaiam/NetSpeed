@@ -12,6 +12,7 @@ enum class Accent(
     val upDark: Int,
     val upLight: Int,
 ) {
+    Clay("Clay", 0xFFD97757.toInt(), 0xFFB5573A.toInt(), 0xFF8FBBA4.toInt(), 0xFF3F715D.toInt()),
     Ultramarine("Ultramarine", 0xFF7C9BFF.toInt(), 0xFF3F5FE0.toInt(), 0xFFFFB84D.toInt(), 0xFFD98200.toInt()),
     Ember("Ember", 0xFFFF8A5B.toInt(), 0xFFD9531E.toInt(), 0xFF5FD3C4.toInt(), 0xFF0F9D8C.toInt()),
     Orchid("Orchid", 0xFFC792FF.toInt(), 0xFF8A4BE0.toInt(), 0xFF7DE0A6.toInt(), 0xFF1E9E62.toInt()),

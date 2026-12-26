@@ -52,6 +52,11 @@ object PingTester {
     }
 
     private fun pingSingle(host: String, port: Int): Long {
+        val address = try {
+            InetAddress.getByName(host)
+        } catch (_: Exception) {
+            return -1L
+        }
         val portsToTry = if (port == 53) listOf(53, 443, 853) else listOf(port, 443)
         var bestLatency = -1L
 
@@ -61,7 +66,6 @@ object PingTester {
                 val socket = Socket()
                 try {
                     val start = System.nanoTime()
-                    val address = InetAddress.getByName(host)
                     socket.connect(InetSocketAddress(address, p), 1_800)
                     val elapsedMs = ((System.nanoTime() - start + 500_000L) / 1_000_000L).coerceAtLeast(1L)
                     samples.add(elapsedMs)

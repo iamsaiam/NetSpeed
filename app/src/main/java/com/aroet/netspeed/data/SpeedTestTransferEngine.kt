@@ -205,7 +205,8 @@ internal fun downloadWorker(
                 failures++
                 urlIndex++
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            if (e is kotlin.coroutines.cancellation.CancellationException) throw e
             failures++
             urlIndex++ // Rotate to next CDN mirror
             if (!stop.get()) sleepQuietly(100)
@@ -264,7 +265,8 @@ internal fun uploadWorker(
                 failures++
                 urlIndex++
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            if (e is kotlin.coroutines.cancellation.CancellationException) throw e
             failures++
             urlIndex++
             if (!stop.get()) sleepQuietly(100)

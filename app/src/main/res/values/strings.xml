@@ -15,10 +15,10 @@
     <string name="link_other">Connected</string>
 
     <!-- Widget strings -->
-    <string name="widget_download">DOWNLOAD</string>
-    <string name="widget_upload">UPLOAD</string>
-    <string name="widget_wifi_today">WIFI TODAY</string>
-    <string name="widget_mobile_today">MOBILE TODAY</string>
+    <string name="widget_download">Download</string>
+    <string name="widget_upload">Upload</string>
+    <string name="widget_wifi_today">Wi-Fi today</string>
+    <string name="widget_mobile_today">Mobile today</string>
     <string name="dash">--</string>
     <string name="zero_mb">0 MB</string>
 

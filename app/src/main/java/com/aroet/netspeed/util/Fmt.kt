@@ -114,8 +114,9 @@ object Fmt {
     fun level(bytesPerSec: Long, unit: SpeedUnit, peakBps: Long = 0L): Float {
         val lo = if (unit == SpeedUnit.Bytes) 1024.0 else 1250.0
         val hi = maxCap(maxOf(bytesPerSec, peakBps), unit)
-        if (bytesPerSec <= lo) return 0f
+        if (bytesPerSec <= lo || hi <= lo) return 0f
         val f = ln(bytesPerSec / lo) / ln(hi / lo)
+        if (f.isNaN() || f.isInfinite()) return 0f
         return f.toFloat().coerceIn(0f, 1f)
     }
 

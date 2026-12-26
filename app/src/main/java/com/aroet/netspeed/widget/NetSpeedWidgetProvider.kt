@@ -31,10 +31,10 @@ class NetSpeedWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
-        private const val TEXT_DARK = 0xFFE9EEF5.toInt()
-        private const val MUTED_DARK = 0xFF8D9BAD.toInt()
-        private const val TEXT_LIGHT = 0xFF0F1722.toInt()
-        private const val MUTED_LIGHT = 0xFF5F6B7A.toInt()
+        private const val TEXT_DARK = 0xFFF5F4EE.toInt()
+        private const val MUTED_DARK = 0xFFADAA9F.toInt()
+        private const val TEXT_LIGHT = 0xFF1F1E1D.toInt()
+        private const val MUTED_LIGHT = 0xFF6B6961.toInt()
 
         fun updateAllWidgets(context: Context) {
             val manager = AppWidgetManager.getInstance(context) ?: return

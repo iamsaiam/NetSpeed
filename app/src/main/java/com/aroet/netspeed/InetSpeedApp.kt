@@ -2,7 +2,6 @@ package com.aroet.netspeed
 
 import android.app.Application
 import android.content.Context
-import com.aroet.netspeed.ads.AdManager
 import com.aroet.netspeed.data.NetworkRepository
 import com.aroet.netspeed.data.SettingsStore
 import com.aroet.netspeed.data.UsageDb
@@ -25,11 +24,6 @@ class InetSpeedApp : Application() {
         usageDb = UsageDb(this)
         usageTracker = UsageTracker(usageDb)
         networkRepository = NetworkRepository(this)
-
-        // Initialize central AdManager and preload Interstitial Ad
-        AdManager.initialize(this) {
-            AdManager.loadInterstitialAd(this)
-        }
     }
 }
 

@@ -1,5 +1,8 @@
 package com.aroet.netspeed.ui.screens
 
+import com.aroet.netspeed.ads.AdManager
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,9 +65,10 @@ internal fun SpeedTestSection(
 ) {
     val c = Ink.colors
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var showMeteredWarningDialog by remember { mutableStateOf(false) }
 
-Panel(modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+Panel(modifier = Modifier.fillMaxWidth()) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -260,14 +264,15 @@ Panel(modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
                     style = AppType.caption,
                     color = c.muted,
                 )
-                val approxBytes = (result.downloadBps * 8L + result.uploadBps * 7L)
+                var approxBytes = (result.downloadBps * 8L + result.uploadBps * 7L)
+                if (result.dataCapped) approxBytes = approxBytes.coerceAtMost(50L * 1_048_576L)
                 if (approxBytes > 0L) {
                     Text("Used: ~${Fmt.bytesText(approxBytes)}", style = AppType.caption, color = c.muted)
                 }
             }
             Spacer(Modifier.height(12.dp))
             Button(
-                onClick = { com.aroet.netspeed.util.ResultSharer.shareResult(context, result) },
+                onClick = { scope.launch { com.aroet.netspeed.util.ResultSharer.shareResult(context, result) } },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = c.cardHigh,
                     contentColor = c.text
@@ -284,6 +289,15 @@ Panel(modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
                 Spacer(Modifier.width(8.dp))
                 Text("Share Result", style = AppType.caption)
             }
+            TextButton(onClick = {
+                // A finished result is a natural break, so this is where an ad may appear.
+                val activity = context as? android.app.Activity
+                if (activity != null) {
+                    AdManager.showInterstitialAd(activity, onAdDismissed = viewModel::dismissResult)
+                } else {
+                    viewModel.dismissResult()
+                }
+            }) { Text("Done", style = AppType.bodyMedium, color = c.down) }
         }
     }
 }

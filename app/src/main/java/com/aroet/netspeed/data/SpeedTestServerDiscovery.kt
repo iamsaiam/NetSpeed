@@ -62,11 +62,6 @@ internal object SpeedTestServerDiscovery {
             "https://speedtest.dsgroupmedia.com/backend/empty.php",
         ),
         SpeedTestServer(
-            "Ghom, Iran · Amin IDC",
-            "https://fastme.ir/backend/garbage.php?ckSize=100",
-            "https://fastme.ir/backend/empty.php",
-        ),
-        SpeedTestServer(
             "Tokyo · A573",
             "https://librespeed.a573.net/backend/garbage.php?ckSize=100",
             "https://librespeed.a573.net/backend/empty.php",

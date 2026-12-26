@@ -17,7 +17,7 @@ data class AppSettings(
     val monitoring: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.System,
     val pureBlack: Boolean = false,
-    val accent: Accent = Accent.Ultramarine,
+    val accent: Accent = Accent.Clay,
     val dynamicColor: Boolean = false,
     val speedUnit: SpeedUnit = SpeedUnit.Bytes,
     val showUpDown: Boolean = true,

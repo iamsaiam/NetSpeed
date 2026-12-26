@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
  */
 class NetworkRepository(context: Context) {
 
-    private val appContext = context.applicationContext
+    private val appContext = context.applicationContext ?: context
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _state = MutableStateFlow(NetworkSnapshot())
     val state: StateFlow<NetworkSnapshot> = _state.asStateFlow()

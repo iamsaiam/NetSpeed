@@ -19,16 +19,17 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/app_name"
-            android:textColor="#E9EEF5"
+            android:textColor="#F5F4EE"
             android:textSize="16sp"
-            android:textStyle="bold" />
+            android:fontFamily="serif"
+                android:textStyle="bold" />
 
         <TextView
             android:id="@+id/widget_conn"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/link_offline"
-            android:textColor="#8D9BAD"
+            android:textColor="#ADAA9F"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -50,7 +51,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/widget_download"
-                android:textColor="#8D9BAD"
+                android:textColor="#ADAA9F"
                 android:textSize="11sp" />
 
             <TextView
@@ -58,8 +59,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/dash"
-                android:textColor="#7C9BFF"
+                android:textColor="#D97757"
                 android:textSize="20sp"
+                android:fontFamily="serif"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -74,7 +76,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/widget_upload"
-                android:textColor="#8D9BAD"
+                android:textColor="#ADAA9F"
                 android:textSize="11sp" />
 
             <TextView
@@ -82,8 +84,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/dash"
-                android:textColor="#FFB84D"
+                android:textColor="#8FBBA4"
                 android:textSize="20sp"
+                android:fontFamily="serif"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
@@ -114,7 +117,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/widget_wifi_today"
-                android:textColor="#8D9BAD"
+                android:textColor="#ADAA9F"
                 android:textSize="11sp" />
 
             <TextView
@@ -122,8 +125,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/zero_mb"
-                android:textColor="#7C9BFF"
+                android:textColor="#D97757"
                 android:textSize="14sp"
+                android:fontFamily="serif"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -138,7 +142,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/widget_mobile_today"
-                android:textColor="#8D9BAD"
+                android:textColor="#ADAA9F"
                 android:textSize="11sp" />
 
             <TextView
@@ -146,8 +150,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/zero_mb"
-                android:textColor="#FFB84D"
+                android:textColor="#8FBBA4"
                 android:textSize="14sp"
+                android:fontFamily="serif"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>

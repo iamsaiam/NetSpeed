@@ -1,5 +1,6 @@
 package com.aroet.netspeed.data
 
+import kotlin.coroutines.cancellation.CancellationException
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -148,6 +149,8 @@ object SpeedTestEngine {
                         )
                     },
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) {
                 0L
             }
